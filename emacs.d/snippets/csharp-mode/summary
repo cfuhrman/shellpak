@@ -1,0 +1,7 @@
+# -*- mode: snippet -*-
+# name: Writes basic summary string
+# key: ///
+# --
+/// <summary>
+/// $0
+/// </summary>
