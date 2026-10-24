@@ -150,8 +150,8 @@
 
       :custom
       ;; DONT: Personal settings not appropriate for public!
-      (mastodon-instance-url "https://tiggi.es")
-      (mastodon-active-user "wulflock")
+      (mastodon-instance-url "https://mastodon.example.com")
+      (mastodon-active-user "your-username-here")
       )
   )
 
