@@ -1,18 +1,18 @@
 # -*- mode: snippet -*-
 # name: Function declarations
 # --
-=head2 $0
+=head2 $1
 
-$1
+$2
 
 =head3 Parameters
 
 =over
 
-$2
+$3
 
 =head3 Returns
 
-$3
+$4
 
 =cut

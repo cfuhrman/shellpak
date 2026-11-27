@@ -148,7 +148,7 @@ if [ "$PS1" ]; then
         if [ $TERM == 'dumb' ] || [ $TERM == 'emacs' ]; then
                 promptDumb
         else
-                promptGREEN
+                promptNORD
         fi
 fi
 

@@ -19,6 +19,7 @@ ac-comphist.dat
 ac-dict/
 auto-save-list
 bookmarks
+ci-comment*
 config/
 eclipse.jdt.ls/
 eln-cache/
@@ -41,6 +42,7 @@ org-persist/
 persist/
 projectile-bookmarks.eld
 projectile.cache
+projects/
 recentf
 recentf.eld
 request

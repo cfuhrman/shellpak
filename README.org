@@ -77,12 +77,34 @@
   $ ./setup.sh
   #+end_src
 
-  Note that during installation, ShellPAK will store dot-files (e.g.,
-  =bashrc=, =bash_profile=, etc) in =~/Backup/shell= (or whatever is
-  specified by the =-b= flag).  These files will be restored during
-  un-installation (via the =-u= flag)
+  =setup.sh= will do the following when run:
 
-** Other setup options
+  1. Should any existing dot-files (e.g., =bashrc=, =bash_profile=, etc.,) be
+     present, move them to =~/Backup/shell/=.  Use the =-b= to change the
+     destination backup directory.
+  2. Create the destination directory should it not already exist.  By default,
+     this is =~/SHELL/=, although it can be changed via the =-d= flag.  This
+     directory name will be stored in =$SHELLDIR=.
+  3. Use =rsync(1)= to copy all necessary files and directories over to
+     =$SHELLDIR=.
+  4. Create sym-links from each dot-file (or directory) to =$HOME=.   For the
+     full list of files & directories copied, see the =$HOMEDOTFILES= variable
+     in =setup.sh=.
+
+** Installation under Git for Windows
+
+   Git for MS-Windows does not include the =rsync(1)= program, so the following
+   is recommended:
+
+   1. Clone the repository into =$SHELLDIR=.
+   2. Run =setup.sh= from that directory, which will only take care of linking
+      files.
+
+   Be aware that sym-links do not behave the same way under [[https://gitforwindows.org/symbolic-links.html][Git Bash]].  For
+   any file that is updated in =$SHELLDIR= you /must/ remove the linked file in
+   =$HOME= and re-run =setup.sh=.
+
+** Setup options
 
    #+begin_src sh
    # Perform a dry-run
@@ -116,10 +138,7 @@
    $ ./setup.sh -v
    #+end_src
 
-   Previous versions of =setup.sh= provided options for installation
-   of Emacs packages.  This is no longer required as Emacs will now
-   automatically install necessary packages on startup.
-
+#+LATEX: \clearpage
 * Bugs
 
   Please report any bugs or feature requests by [[https://chiselapp.com/user/cfuhrman/repository/shpak/reportlist][filing a ticket]] via

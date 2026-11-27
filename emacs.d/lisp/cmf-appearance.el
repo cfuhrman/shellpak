@@ -150,7 +150,7 @@
   :ensure t
 
   :config
-  (load-theme 'doom-sourcerer t)
+  (load-theme 'doom-nord t)
   )
 
 (use-package kind-icon

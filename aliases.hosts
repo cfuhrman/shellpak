@@ -13,4 +13,4 @@
 # Shell host aliases
 alias sexamp='ssh shell.example.com'
 
-# hostaliases ends here
+# aliases.hosts ends here

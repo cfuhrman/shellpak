@@ -86,6 +86,8 @@
     ./setup.sh -h
   #+end_src
 
+  See [[file:~/dev/shell/README.org::*Installation][Installation]] for details on how =setup.sh= installs files.
+
 * Organization
 
   This GNU Emacs configuration has been broken up into the following modules.

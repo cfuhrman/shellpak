@@ -3,7 +3,7 @@
 # --
 =head1 NAME
 
-$0
+$1
 
 =head1 SYNOPSIS
 
@@ -14,7 +14,12 @@ $0
 
 =cut
 
-$1
+use strict;
+use warnings;
+
+package $1;
+
+$2
 
 =head1 COPYRIGHT
 
@@ -25,3 +30,5 @@ All rights reserved.
 =cut
 
 1;
+
+# `(file-name-nondirectory (buffer-file-name))` ends here

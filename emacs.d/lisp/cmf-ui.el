@@ -46,7 +46,9 @@
 (defun cmf/corfu-enable-in-minibuffer ()
   "Enable Corfu in the minibuffer if `completion-at-point' is bound."
   (when (where-is-internal #'completion-at-point (list (current-local-map)))
-    (setq-local corfu-auto nil)
+    (setq-local corfu-auto t
+                corfu-echo-delay nil
+                corfu-popupinfo-delay nil)
     (corfu-mode 1))
   )
 
@@ -129,10 +131,6 @@
          (shell-mode  . corfu-mode)
          (eshell-mode . corfu-mode))
 
-  :init
-  (global-corfu-mode t)
-  (corfu-history-mode t)
-
   :custom
   (corfu-auto t)
   (corfu-auto-delay 0.2)
@@ -141,6 +139,13 @@
   (corfu-cycle t)
   (corfu-preselect 'first)
   (corfu-preview-current t)
+
+  :init
+  (global-corfu-mode t)
+  (corfu-history-mode t)
+
+  :config
+  (add-hook 'minibuffer-setup-hook #'cmf/corfu-enable-in-minibuffer)
   )
 
 (use-package corfu-popupinfo
@@ -152,8 +157,6 @@
   :custom
   (corfu-popupinfo-delay '(0.5 . 0.2))
   )
-
-(add-hook 'minibuffer-setup-hook #'cmf/corfu-enable-in-minibuffer)
 
 (if (version< emacs-version "31.1")
     (use-package corfu-terminal

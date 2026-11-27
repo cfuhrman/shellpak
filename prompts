@@ -21,24 +21,32 @@
 # file.
 #
 
-BLACK_BACKGROUND='\[\033[0;40m\]'
-BRIGHT_BLUE='\[\033[1;34m\]'
-BRIGHT_RED='\[\033[1;31m\]'
-BRIGHT_GREEN='\[\033[1;32m\]'
-BRIGHT_PURPLE='\[\033[1;35m\]'
-BRIGHT_YELLOW='\[\033[1;33m\]'
-BRIGHT_CYAN='\[\033[1;36m\]'
-BRIGHT_WHITE='\[\033[1;37m\]'
-NO_COLOR='\[\033[0m\]'
-RED='\[\033[0;31m\]'
-GREEN='\[\033[0;32m\]'
-YELLOW='\[\033[0;33m\]'
-BLUE='\[\033[0;34m\]'
-PURPLE='\[\033[0;35m\]'
-WHITE='\[\033[0;37m\]'
-CYAN='\[\033[0;36m\]'
-LIGHT_BLUE='\033[38;5;104m\]'
-LIGHT_YELLOW='\[\033[38;5;228m\]'
+# Standard colors
+BLACK_BACKGROUND='\001\033[0;40m\002'
+BRIGHT_BLUE='\001\033[1;34m\002'
+BRIGHT_RED='\001\033[1;31m\002'
+BRIGHT_GREEN='\001\033[1;32m\002'
+BRIGHT_PURPLE='\001\033[1;35m\002'
+BRIGHT_YELLOW='\001\033[1;33m\002'
+BRIGHT_CYAN='\001\033[1;36m\002'
+BRIGHT_WHITE='\001\033[1;37m\002'
+NO_COLOR='\001\033[0m\002'
+RED='\001\033[0;31m\002'
+GREEN='\001\033[0;32m\002'
+YELLOW='\001\033[0;33m\002'
+BLUE='\001\033[0;34m\002'
+PURPLE='\001\033[0;35m\002'
+WHITE='\001\033[0;37m\002'
+CYAN='\001\033[0;36m\002'
+LIGHT_BLUE='\033[38;5;104m\002'
+LIGHT_YELLOW='\001\033[38;5;228m\002'
+
+# Load Nord-theme color palette
+source ${SHELLDIR}/nord-theme
+
+# Public: Git installation flags
+GIT_INSTALLED=0
+GIT_PROMPT_INSTALLED=0
 
 # Public: Default prompt
 DEFAULTPS1=
@@ -50,18 +58,29 @@ else
         ECHO="echo"
 fi
 
-# Determine if git(1) is installed on this system
+# Determine real user name.  As a reminder, Git for Windows uses
+# $USERNAME as opposed to $LOGNAME.
+if [ -v LOGNAME ]; then
+        REALNAME=${LOGNAME}
+elif [ -v USERNAME ]; then
+        REALNAME=${USERNAME}
+fi
+
+# Determine if git(1) is installed on this system and, if so, if
+# __git_ps1 is already available
 if type -p git >/dev/null; then
         export GIT_INSTALLED=1
-else
-        export GIT_INSTALLED=0
+
+        # Check __git_ps1 availability
+        declare -F __git_ps1 >/dev/null && GIT_PROMPT_INSTALLED=1
 fi
 
 # Private: Loads git-prompt script
-loadGitPromptBin ()
+__sp_load_git_prompt_script ()
 {
-        # Don't do anything if git(1) isn't installed
-        if [ $GIT_INSTALLED -eq 0 ]; then
+        # Don't do anything if git(1) isn't installed or if __git_ps1
+        # has been detected
+        if [ $GIT_INSTALLED -eq 0 ] || [ $GIT_PROMPT_INSTALLED -eq 1 ]; then
                 return
         fi
 
@@ -70,58 +89,141 @@ loadGitPromptBin ()
         else
                 # TODO: Determine location of git-prompt as installed
                 #       by homebrew under macOS.
-                GITPROMPT_BIN='git-prompt.sh'
-                GIT_DIRECTORIES=(
-                        '/c/Program\ Files/Git/etc/profile.d/'                  \
-                        '/usr/share/git-core/contrib/completion/'               \
-                        '/usr/pkg/share/examples/git/'                          \
-                        '/usr/local/share/git-core/contrib/completion/'         \
+                local git_prompt_script='git-prompt.sh'
+                local git_completion_dirs=(
+                        '/etc/profile.d/'                               \
+                        '/usr/share/git-core/contrib/completion/'       \
+                        '/usr/pkg/share/examples/git/'                  \
+                        '/usr/local/share/git-core/contrib/completion/' \
+                        '/mingw64/share/git/completion/'                \
+                        '/c/Program Files/Git/etc/profile.d/'           \
                         "${SHELLDIR}/thirdparty/"
                 )
 
                 # Determine location
-                for gitdir in ${GIT_DIRECTORIES[@]}; do
-                        GITPROMPT_FULL="${gitdir}${GITPROMPT_BIN}"
-                        if [ -e $GITPROMPT_FULL ]; then
-                                source $GITPROMPT_FULL
+                for gitdir in "${git_completion_dirs[@]}"; do
+                        local git_prompt_bin="${gitdir}${git_prompt_script}"
+                        if [ -e "$git_prompt_bin" ]; then
+                                GIT_PROMPT_INSTALLED=1
+
+                                source "$git_prompt_bin"
                                 break;
                         fi
                 done
+        fi
+}
 
-                unset GITPROMPT_BIN GIT_DIRECTORIES GITPROMPT_FULL
-        fi        
+# Private: This code bypasses deferred-expansion code by computing the
+# prompt up front.  This gets around potential bash parsing issues.
+__sp_nord_build_ps1_24bit ()
+{
+        local git_branch status_sym
+
+        if [ ${GIT_INSTALLED} -eq 1 ]; then
+                git_branch=$(__git_ps1 "(%s)")
+        fi
+
+        status_sym=$(__sp_nord_status_symbol)
+
+        PS1="\n"
+        PS1+="${NORD9_FG}\@${NORD_RESET} ${NORD3_FG}|${NORD_RESET} "
+        PS1+="${NORD14_FG}\u${NORD_RESET}${NORD3_FG}@${NORD_RESET}"
+        PS1+="${NORD12_FG}\h${NORD_RESET}${NORD3_FG}-${NORD_RESET}"
+        PS1+="${NORD13_FG}\w${NORD_RESET}"
+
+        if [ -n "$git_branch" ]; then
+                PS1+=" ${NORD15_FG}${git_branch}${NORD_RESET}"
+        fi
+
+        PS1+="\n${status_sym} ${NORD6_FG}\\\$${NORD_RESET} "
+}
+
+# Private: This code bypasses deferred-expansion code by computing the
+# prompt up front just using a 256-color palette.  This gets around
+# potential bash parsing issues.
+__sp_nord_build_ps1_256 ()
+{
+        local git_branch status_sym
+
+        if [ ${GIT_INSTALLED} -eq 1 ]; then
+                git_branch=$(__git_ps1 "(%s)")
+        fi
+
+        status_sym=$(__sp_nord_status_symbol_256)
+
+        PS1="\n"
+        PS1+="${NORD9_256_FG}\@${NORD_RESET} ${NORD3_256_FG}|${NORD_RESET} "
+        PS1+="${NORD14_256_FG}\u${NORD_RESET}${NORD3_256_FG}@${NORD_RESET}"
+        PS1+="${NORD12_256_FG}\h${NORD_RESET}${NORD3_256_FG}-${NORD_RESET}"
+        PS1+="${NORD13_256_FG}\w${NORD_RESET}"
+
+        if [ -n "$git_branch" ]; then
+                PS1+=" ${NORD15_256_FG}${git_branch}${NORD_RESET}"
+        fi
+
+        PS1+="\n${status_sym} ${NORD6_256_FG}\\\$${NORD_RESET} "
+}
+
+# Private: emits a colored check/cross based on $LAST_EXIT.
+# Swap the unicode glyphs for 'OK'/'FAIL' if your font lacks them.
+__sp_nord_status_symbol ()
+{
+        if [ "${LAST_EXIT:-0}" -eq 0 ]; then
+                printf '%s(%s✓%s)%s' "$NORD10_FG" "$NORD14_FG" "$NORD10_FG" "$NORD_RESET"
+        else
+                printf '%s(%s✗%s)%s' "$NORD10_FG" "$NORD11_FG" "$NORD10_FG" "$NORD_RESET"
+        fi
+}
+
+# Private: Same as __sp_nord_status_symbol(), but using a 256-color
+# compatible set of colors.
+__sp_nord_status_symbol_256 ()
+{
+        if [ "${LAST_EXIT:-0}" -eq 0 ]; then
+                printf '%s(%s✓%s)%s' "$NORD10_256_FG" "$NORD14_256_FG" "$NORD10_256_FG" "$NORD_RESET"
+        else
+                printf '%s(%s✗%s)%s' "$NORD10_256_FG" "$NORD11_256_FG" "$NORD10_256_FG" "$NORD_RESET"
+        fi
 }
 
 # Private: Sets the title font if an xterm is detected
 #
 # WARN: DO NOT unset this function as it will break other methods in
 # this file.
-setPromptCommand ()
+__sp_set_prompt_command ()
 {
         case $TERM in
 
         xterm*|rxvt*)
-                PROMPT_COMMAND='${ECHO} -ne "\033]0;${LOGNAME}@${HOSTNAME}: ${PWD}\007"'
+                PROMPT_COMMAND='${ECHO} -ne "\033]0;${REALNAME}@${HOSTNAME}: ${PWD}\007"'
                 ;;
         *)
+                PROMPT_COMMAND=
                 ;;
 
         esac
 }
 
+# Prompts
+# --------------------------------------------------------------------
+
 # Public: Sets up prompt to my own preference
 promptYELLOW ()
 {
-        setPromptCommand
+        __sp_set_prompt_command
         DEFAULTPS1=$PS1
+
+        PS1=${BLACK_BACKGROUND}${BRIGHT_BLUE}'[ '
+        PS1+=${BRIGHT_YELLOW}'\h'${BRIGHT_BLUE}
+        PS1+='-'${BRIGHT_WHITE}'\@'${BRIGHT_BLUE}
+        PS1+=' ]-'${BRIGHT_YELLOW}'\w'
 
         # Prompt is determined based on if git(1) is installed
         if [ $GIT_INSTALLED -eq 1 ]; then
-                PS1=${BLACK_BACKGROUND}${BRIGHT_BLUE}'[ '${BRIGHT_YELLOW}'\h'${BRIGHT_BLUE}'-'${BRIGHT_WHITE}'\@'${BRIGHT_BLUE}' ]-'${BRIGHT_YELLOW}'\W '${CYAN}'$(__git_ps1 "(%s) ")'${BLACK_BACKGROUND}${BRIGHT_WHITE}'\$'${NO_COLOR}' '
-        else
-                PS1=${BLACK_BACKGROUND}${BRIGHT_BLUE}'[ '${BRIGHT_YELLOW}'\h'${BRIGHT_BLUE}'-'${BRIGHT_WHITE}'\@'${BRIGHT_BLUE}' ]-'${BRIGHT_YELLOW}'\W '${BLACK_BACKGROUND}${BRIGHT_WHITE}'\$'${NO_COLOR}' '
+                PS1+=${CYAN}' $(__git_ps1 "(%s)")'
         fi
 
+        PS1+=${BLACK_BACKGROUND}${BRIGHT_WHITE}' \$'${NO_COLOR}' '
         PS2='> '
         PS4='+ '
 
@@ -131,21 +233,31 @@ promptYELLOW ()
 # Public: Sets up prompt using 256 colors
 promptYELLOW256 ()
 {
-        setPromptCommand
+        __sp_set_prompt_command
         DEFAULTPS1=$PS1
 
-        # Prompt is determined based on if git(1) is installed
+        PS1=${BLACK_BACKGROUND}${LIGHT_BLUE}'[ '
+        PS1+=${LIGHT_YELLOW}'\h'${LIGHT_BLUE}
+        PS1+='-'${BRIGHT_WHITE}'\@'${LIGHT_BLUE}
+        PS1+=' ]-'${LIGHT_YELLOW}'\w'
+
         if [ $GIT_INSTALLED -eq 1 ]; then
-                PS1=${BLACK_BACKGROUND}${LIGHT_BLUE}'[ '${LIGHT_YELLOW}'\h'${LIGHT_BLUE}'-'${BRIGHT_WHITE}'\@'${LIGHT_BLUE}' ]-'${LIGHT_YELLOW}'\W '${CYAN}'$(__git_ps1 "(%s) ")'${BLACK_BACKGROUND}${BRIGHT_WHITE}'\$'${NO_COLOR}' '
-        else
-                PS1=${BLACK_BACKGROUND}${LIGHT_BLUE}'[ '${LIGHT_YELLOW}'\h'${LIGHT_BLUE}'-'${BRIGHT_WHITE}'\@'${LIGHT_BLUE}' ]-'${LIGHT_YELLOW}'\W '${BLACK_BACKGROUND}${BRIGHT_WHITE}'\$'${NO_COLOR}' '
+                PS1+=${CYAN}' $(__git_ps1 "(%s)")'
         fi
+
+        PS1+=${BLACK_BACKGROUND}${BRIGHT_WHITE}' \$'${NO_COLOR}' '
+        PS2='> '
+        PS4='+ '
+
+        export DEFAULTPS1
 }
 
 # Public: Method that uses whatever default prompt is used by the
 # current system
 promptDefault ()
 {
+        __sp_set_prompt_command
+
         # Only reset PS1 if there is a stored default
         if [ ${#DEFAULTPS1} -gt 0 ]; then
                 PS1=$DEFAULTPS1
@@ -157,16 +269,17 @@ promptDefault ()
 # Public: Prompt suitable for dumb terminals
 promptDumb ()
 {
-        setPromptCommand
+        __sp_set_prompt_command
         DEFAULTPS1=$PS1
+
+        PS1='[ \h-\@ ]-\w '
 
         # Prompt is determined based on if git(1) is installed
         if [ $GIT_INSTALLED -eq 1 ]; then
-                PS1='[ \h-\@ ]-\W $(__git_ps1 "(%s) ")\$ '
-        else
-                PS1='[ \h-\@ ]-\W \$ '
+                PS1+='$(__git_ps1 "(%s)") '
         fi
 
+        PS1+='\$ '
         PS2='> '
         PS4='+ '
 
@@ -176,16 +289,17 @@ promptDumb ()
 # Public: Prompt familiar to fans of Gentoo Linux
 promptGENTOO ()
 {
-        setPromptCommand
+        __sp_set_prompt_command
         DEFAULTPS1=$PS1
+
+        PS1=${BRIGHT_GREEN}'\u'@'\h'${BRIGHT_BLUE}' \w '
 
         # Prompt is determined based on if git(1) is installed
         if [ $GIT_INSTALLED -eq 1 ]; then
-                PS1=${BRIGHT_GREEN}'\u'@'\h'${BRIGHT_BLUE}' \w '${YELLOW}'$(__git_ps1 "(%s) ")'${BRIGHT_BLUE}'\$'${NO_COLOR}' '
-        else
-                PS1=${BRIGHT_GREEN}'\u'@'\h'${BRIGHT_BLUE}' \w '${BRIGHT_BLUE}'\$'${NO_COLOR}' '
+                PS1+=${YELLOW}'$(__git_ps1 "(%s) ")'
         fi
 
+        PS1+=${BRIGHT_BLUE}'\$'${NO_COLOR}' '
         PS2="\h> "
 
         export DEFAULTPS1
@@ -194,15 +308,37 @@ promptGENTOO ()
 # Public: Sets up prompt with green hostname and purple directory
 promptGREEN ()
 {
-        setPromptCommand
+        __sp_set_prompt_command
         DEFAULTPS1=$PS1
+
+        PS1=${BRIGHT_BLUE}'[ '${BRIGHT_GREEN}'\h'${BRIGHT_BLUE}
+        PS1+='-'${BRIGHT_WHITE}'\@'${BRIGHT_BLUE}' ]-'${BRIGHT_PURPLE}'\w '
 
         # Prompt is determined based on if git(1) is installed
         if [ $GIT_INSTALLED -eq 1 ]; then
-                PS1=${BRIGHT_BLUE}'[ '${BRIGHT_GREEN}'\h'${BRIGHT_BLUE}'-'${BRIGHT_WHITE}'\@'${BRIGHT_BLUE}' ]-'${BRIGHT_PURPLE}'\w '${CYAN}'$(__git_ps1 "(%s) ")'${BRIGHT_WHITE}'\$'${NO_COLOR}' '        
-        else
-                PS1=${BRIGHT_BLUE}'[ '${BRIGHT_GREEN}'\h'${BRIGHT_BLUE}'-'${BRIGHT_WHITE}'\@'${BRIGHT_BLUE}' ]-'${BRIGHT_PURPLE}'\w '${BRIGHT_WHITE}'\$'${NO_COLOR}' '
+                PS1+=${CYAN}'$(__git_ps1 "(%s) ")'
         fi
+
+        PS1+=${BRIGHT_WHITE}'\$'${NO_COLOR}' '
+        PS2='> '
+        PS4='+ '
+
+        export DEFAULTPS1
+}
+
+# Public: Two-line Nord-themed prompt with git branch + exit status
+promptNORD_24bit ()
+{
+        DEFAULTPS1=$PS1
+
+        case $TERM in
+        xterm*|rxvt*)
+                PROMPT_COMMAND='LAST_EXIT=$?; ${ECHO} -ne "\033]0;${REALNAME}@${HOSTNAME}: ${PWD}\007"; __sp_nord_build_ps1_256'
+                ;;
+        *)
+                PROMPT_COMMAND='LAST_EXIT=$?; __sp_nord_build_ps1_24bit'
+                ;;
+        esac
 
         PS2='> '
         PS4='+ '
@@ -210,19 +346,53 @@ promptGREEN ()
         export DEFAULTPS1
 }
 
+# Public: Same prompt but for 256-color terminals
+promptNORD256 ()
+{
+        DEFAULTPS1=$PS1
+
+        case $TERM in
+        xterm*|rxvt*)
+                PROMPT_COMMAND='LAST_EXIT=$?; ${ECHO} -ne "\033]0;${REALNAME}@${HOSTNAME}: ${PWD}\007"; __sp_nord_build_ps1_256'
+                ;;
+        *)
+                PROMPT_COMMAND='LAST_EXIT=$?; __sp_nord_build_ps1_256'
+                ;;
+        esac
+
+        PS2='> '
+        PS4='+ '
+
+        export DEFAULTPS1
+}
+
+# Public: Sets up prompt using the Nord color scheme
+# (https://www.nordtheme.com/).  Logic present to determine number of
+# colors available.
+promptNORD ()
+{
+        if [ "$COLORTERM" = "truecolor" ] || [ "$COLORTERM" = "24bit" ]; then
+                promptNORD_24bit
+        else
+                promptNORD256
+        fi
+}
+
 # Public: Sets up a prompt with reddish colors
 promptRED ()
 {
-        setPromptCommand
+        __sp_set_prompt_command
         DEFAULTPS1=$PS1
 
+        PS1=${BLUE}'['${RED}'\@'${BLUE}'||'
+        PS1+=${BRIGHT_RED}'\u@\h:\w'${BLUE}']'
+
         # Prompt is determined based on if git(1) is installed
-        if [ $GIT_INSTALLED -eq 1 ]; then 
-                PS1=${BLUE}'['${RED}'\@'${BLUE}'||'${BRIGHT_RED}'\u@\h:\w'${BRIGHT_YELLOW}'$(__git_ps1 " (%s)")'${BLUE}']'${BRIGHT_WHITE}' \$ '${NO_COLOR}
-        else
-                PS1=${BLUE}'['${RED}'\@'${BLUE}'||'${BRIGHT_RED}'\u@\h:\w'${BLUE}']'${BRIGHT_WHITE}' \$ '${NO_COLOR}
+        if [ $GIT_INSTALLED -eq 1 ]; then
+                PS1+=${BRIGHT_YELLOW}'$(__git_ps1 " (%s)")'
         fi
 
+        PS1+=${BRIGHT_WHITE}' \$ '${NO_COLOR}
         PS2='> '
         PS4='+ '
 
@@ -232,6 +402,7 @@ promptRED ()
 # Public: Prompt used at a former employer
 promptBASIC ()
 {
+        __sp_set_prompt_command
         DEFAULTPS1=$PS1
         PS1='[\h-\[\e[32m\]\u\[\e[0m\]]$ '
         PS2='\h> '
@@ -240,6 +411,6 @@ promptBASIC ()
 }
 
 # Load git-prompt logic
-loadGitPromptBin
+__sp_load_git_prompt_script
 
 # prompts ends here

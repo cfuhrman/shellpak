@@ -116,7 +116,7 @@
 
       :bind
       ("C-c RET" . gptel-send)
-      ("C-c C-m" . gptel-menu)
+      ("C-c m m" . gptel-menu)
 
       ;; TODO: Fix issue with switching backends
       :config
@@ -135,23 +135,6 @@
       (gptel-default-mode 'org-mode)
       (gptel-model 'claude-sonnet-5)
       (gptel-system "You are a helpful assistant.")
-      )
-  )
-
-;; TODO: Consider removing this package as I do not use it
-;;
-;; This package can only be installed on Emacs >= 31.1 as it relies on
-;; the compat-31.1 library.
-(if (not (version< emacs-version "31.1"))
-    (use-package mastodon
-      :ensure t
-
-      :hook ((mastodon-toot-mode . footnote-mode))
-
-      :custom
-      ;; DONT: Personal settings not appropriate for public!
-      (mastodon-instance-url "https://mastodon.example.com")
-      (mastodon-active-user "your-username-here")
       )
   )
 

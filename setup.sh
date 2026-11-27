@@ -60,29 +60,29 @@ readonly FALSE=0
 
 # Define colors, but only if this is *not* a dumb terminal
 if [[ ${TERM} == 'dumb' ]]; then
-        readonly BLACK=
-        readonly RED=
-        readonly GREEN=
-        readonly YELLOW=
-        readonly BLUE=
-        readonly MAGENTA=
-        readonly CYAN=
-        readonly WHITE=
-        readonly BOLD=
-        readonly UNDERLINE=
-        readonly NORMAL=
+        BLACK=
+        RED=
+        GREEN=
+        YELLOW=
+        BLUE=
+        PURPLE=
+        TEAL=
+        WHITE=
+        BOLD=
+        UNDERLINE=
+        NORMAL=
 else
-        readonly BLACK=$(tput -T ${TERM} setaf 0)
-        readonly RED=$(tput -T ${TERM} setaf 1)
-        readonly GREEN=$(tput -T ${TERM} setaf 2)
-        readonly YELLOW=$(tput -T ${TERM} setaf 3)
-        readonly BLUE=$(tput -T ${TERM} setaf 4)
-        readonly MAGENTA=$(tput -T ${TERM} setaf 5)
-        readonly CYAN=$(tput -T ${TERM} setaf 6)
-        readonly WHITE=$(tput -T ${TERM} setaf 7)
-        readonly BOLD=$(tput -T ${TERM} bold)
-        readonly UNDERLINE=$(tput sgr 0 1)
-        readonly NORMAL=$(tput -T ${TERM} sgr0)
+        BLACK=$(tput -T ${TERM} setaf 0)
+        RED=$'\033[38;5;131m'          #  Red
+        GREEN=$'\033[38;5;144m'        #  Green
+        YELLOW=$'\033[38;5;222m'       #  Yellow
+        BLUE=$'\033[38;5;110m'         #  Ice Blue
+        PURPLE=$'\033[38;5;139m'       #  Purple
+        TEAL=$'\033[38;5;109m'         #  Frost Teal
+        WHITE=$(tput -T ${TERM} setaf 7)
+        BOLD=$(tput -T ${TERM} bold)
+        UNDERLINE=$(tput sgr 0 1)
+        NORMAL=$(tput -T ${TERM} sgr0)
 fi
 
 # Private: List of dot-files to link
@@ -211,16 +211,19 @@ EOF
         # Finally remove SHELLDIR
         if [ -d ${SHELLDIR} ]; then
                 inform $L2 $FALSE "Removing ${SHELLDIR}"
+                if [ "$PWD" != "$SHELLDIR" ]; then
+                        if [ ${#DRYRUN} -eq 0 ]; then
+                                rm -rf ${SHELLDIR}
+                        fi
 
-                if [ ${#DRYRUN} -eq 0 ]; then
-                        rm -rf ${SHELLDIR}
+                        echo -e "${GREEN}done${NORMAL}"
+                else
+                        echo -e "${YELLOW}skipped${NORMAL}"
                 fi
-
-                echo -e "${GREEN}done${NORMAL}"
         fi
 
         echo ''
-        echo "${BOLD}ShellPAK${NORMAL} removed from the home directory of ${USER} on ${CYAN}${HOSTNAME}${NORMAL}!"
+        echo "${BOLD}ShellPAK${NORMAL} removed from the home directory of ${USER} on ${TEAL}${HOSTNAME}${NORMAL}!"
 }
 
 # Function: Sets up directory structure for the go programming language
@@ -295,12 +298,12 @@ goSetup ()
 headerDisplay ()
 {
         # Private: Determines formatting of version string
-        PRETTY_VERSION=${SHELLPAK_VERSION/\[/\[${MAGENTA}}
+        PRETTY_VERSION=${SHELLPAK_VERSION/\[/\[${PURPLE}}
         PRETTY_VERSION=${PRETTY_VERSION/\]/${NORMAL}\]}
 
         # Header information
         echo '------------------------------------------------------------------------'
-        echo "${BOLD}ShellPAK${NORMAL} ${CYAN}${0##*/}${NORMAL}"
+        echo "${BOLD}ShellPAK${NORMAL} ${TEAL}${0##*/}${NORMAL}"
         echo ${PRETTY_VERSION}
         echo ''
         echo ${COPYRIGHT}
@@ -552,6 +555,6 @@ fi
 
 # We're done
 echo ''
-echo "${BOLD}ShellPAK${NORMAL} setup complete on ${CYAN}${HOSTNAME}${NORMAL}!"
+echo "${BOLD}ShellPAK${NORMAL} setup complete on ${BLUE}${HOSTNAME}${NORMAL}!"
 
 # setup.sh ends here

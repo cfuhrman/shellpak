@@ -1,3 +1,4 @@
+# -*- mode: conf -*-
 # ====================================================================
 #
 # perltidyrc
@@ -32,3 +33,4 @@
 --blanks-before-blocks
 --break-at-old-comma-breakpoints
 --trim-qw
+--noblanks-before-comments
