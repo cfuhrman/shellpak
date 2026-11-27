@@ -86,7 +86,7 @@
     ./setup.sh -h
   #+end_src
 
-  See [[file:~/dev/shell/README.org::*Installation][Installation]] for details on how =setup.sh= installs files.
+  See [[../README.org::*Installation][Installation]] for details on how =setup.sh= installs files.
 
 * Organization
 
@@ -117,7 +117,6 @@
    include:
 
     * [[https://github.com/karthink/gptel][gptel]]
-    * [[https://codeberg.org/martianh/mastodon.el][mastodon]][fn:1]
     * [[https://github.com/pashky/restclient.el][restclient]]
 
 ** cmf-file-support
@@ -221,7 +220,3 @@
   All files contained herein can be redistributed and/or modified \\
   under the terms of the Simplified BSD License (also known as the \\
   "2-Clause License" or "FreeBSD License".) unless otherwise noted.
-
-* Footnotes
-
-[fn:1] Available under GNU Emacs 31.1 or greater 
